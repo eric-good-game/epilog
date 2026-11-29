@@ -1,0 +1,64 @@
+{
+  "autoMemoryEnabled": false,
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./secrets/**)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git merge *)",
+      "Bash(git reset *)",
+      "Bash(git branch -D *)",
+      "Bash(rm *)"
+    ],
+    "allow": [
+      "Bash(printenv AI_ROLE)",
+      "Bash(echo none)",
+      "Bash(pwd)",
+      "Bash(ls)",
+      "Bash(ls *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git ls-tree *)",
+      "Bash(git ls-files)",
+      "Bash(git ls-files *)",
+      "Bash(git branch --list *)",
+      "Bash(git branch --show-current)",
+      "Bash(git worktree list)",
+      "Bash(git worktree list *)",
+      "Bash(git rev-parse *)",
+      "Bash(git show-ref --verify *)",
+      "Bash(git merge-base *)",
+      "Bash(git tag --list *)",
+      "Bash(git tag -l *)",
+      "Bash(git symbolic-ref --short refs/remotes/origin/HEAD)",
+      "Bash(git symbolic-ref -q --short HEAD)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/role-guard.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
