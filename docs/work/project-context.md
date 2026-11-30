@@ -19,8 +19,8 @@ Decidido por el humano el 2026-11-29. Registrado en ADR-0002 (`docs/architecture
 - Gestor de paquetes: pnpm.
 - Frontend: React, compilado con Vite y `@cloudflare/vite-plugin`; la SPA se sirve como archivos estáticos del mismo Worker.
 - Backend: Hono, en Cloudflare Workers.
-- Database: pendiente de ADR.
-- ORM: pendiente (depende del ADR de almacenamiento).
+- Database: Cloudflare D1, una sola base para catálogo, estado sincronizado y eventos de métricas (ADR-0004, aceptado el 2026-11-30).
+- ORM: Drizzle ORM (`drizzle-orm/d1`), con `drizzle-kit` para generar las migraciones (ADR-0004).
 - Authentication: pendiente de ADR.
 - Testing: Vitest con `@cloudflare/vitest-pool-workers`. E2E sin decidir.
 - Lint y formato: ESLint (typescript-eslint, reglas de hooks de React) y Prettier.
@@ -38,12 +38,10 @@ Vertical Slice (ADR-0001, aceptado el 2026-11-29): cada funcionalidad se especif
 - El sistema debe registrar los eventos que miden las hipótesis (ver Requisito para las specs en `vision.md`).
 
 ## Preguntas abiertas
-- episode-catalog está bloqueado por 3 ADRs, con número reservado el 2026-11-30:
+- episode-catalog está bloqueado por 2 ADRs, con número reservado el 2026-11-30 (ADR-0004, almacenamiento, ya está aceptado):
   - ADR-0003, protección del acceso para un solo usuario. El sitio está protegido desde episode-catalog, no desde playback-progress (decidido por el humano; aviso de Producto A-01).
-  - ADR-0004, almacenamiento: estado sincronizado (vistos, posiciones, eventos de métricas) y además el catálogo y su actualización programada (aviso de Producto A-04).
-  - ADR-0005, fuente de los episodios (Data API, RSS o ambas) y su actualización. Debe cubrir el historial completo de cada lista, la duración de cada vídeo, cómo distinguir un Short y una actualización programada dentro de la cuota gratuita (aviso de Producto A-03).
-- Fronteras entre slices y qué se comparte: pendiente de ADR (/adr o /plan-feature).
-- ORM o acceso a datos: depende del ADR de almacenamiento.
+  - ADR-0005, fuente de los episodios (Data API, RSS o ambas) y su actualización. Debe cubrir el historial completo de cada lista, la duración de cada vídeo, cómo distinguir un Short y una actualización programada dentro de la cuota gratuita (aviso de Producto A-03), además de la frecuencia de actualización y qué cuenta como descarga completa (aviso de Producto P-05).
+- Fronteras entre slices y qué se comparte: pendiente de ADR (/adr o /plan-feature). Decide también dónde vive el esquema de cada slice en D1.
 - Anatomía de un slice con Hono y React (`docs/engineering/conventions.md`).
 - Nombres de los scripts de `package.json` (run, test, lint, typecheck, build) para `AGENTS.md`.
 - Herramienta E2E (por ejemplo, Playwright) o ninguna en el MVP.
