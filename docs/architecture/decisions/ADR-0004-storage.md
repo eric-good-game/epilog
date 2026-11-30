@@ -1,16 +1,17 @@
 # ADR-0004: Almacenamiento en Cloudflare D1 para el catálogo, el estado sincronizado y los eventos de métricas
 
-- Estado: Propuesto
+- Estado: Aceptado
 - Fecha: 2026-11-30
 - Origen: /plan-feature episode-catalog (avisos de Producto A-04 y A-01;
-  spec de episode-catalog RF6, RF7, RF10, RF11 y CA12). Comparación de
-  opciones de software-architect; límites verificados en la documentación de
-  Cloudflare el 2026-11-30.
+  spec de episode-catalog RF6, RF7, RF10, RF11, RF13, CA12 y CA13).
+  Comparación de opciones de software-architect; límites verificados en la
+  documentación de Cloudflare el 2026-11-30.
 - Revisión: Producto lo revisó con /adr el 2026-11-30 (cobertura de RF6, RF7,
   RF10, RF11 y CA12, riesgos visibles para el dueño y validaciones medibles).
-  No cambió ninguna de las 8 decisiones. Lo que Producto añadió está marcado
-  como "Propuesto por Producto" y es una propuesta hasta que el humano acepte
-  el ADR.
+  No cambió ninguna de las 8 decisiones. Lo que Producto añadió sigue marcado
+  con su origen.
+- Aceptación: el humano lo aceptó el 2026-11-30, junto con los añadidos de
+  Producto y la propuesta del aviso P-06 (RF13 y CA13).
 
 ## Contexto
 episode-catalog necesita guardar el catálogo en el servidor: se sirve sin
@@ -38,7 +39,9 @@ Lo que este ADR no decide:
 - Nunca se borra un episodio: se marca su disponibilidad (RF7).
 - Un episodio se identifica por el ID de su vídeo en YouTube, de modo que el
   estado que le asocien los slices siguientes sobrevive a que se oculte
-  (RF7). Propuesto por Producto.
+  (RF7). Propuesto por Producto; aceptado por el humano (P-06).
+- Un episodio oculto que vuelve a estar disponible se vuelve a mostrar con el
+  mismo registro y el estado que tenía, sin filas duplicadas (RF13, CA13).
 - Una actualización fallida o incompleta deja los datos anteriores intactos y
   queda registrada (RF11); una descarga parcial nunca marca episodios como
   quitados.
@@ -107,9 +110,10 @@ Decidido por el humano el 2026-11-30, a propuesta de software-architect:
    - Si la descarga no está completa, la ejecución se cierra como fallida y no
      se toca el catálogo.
    - Si está completa, se calcula el diff y se escribe en un solo `batch`:
-     inserta los nuevos, actualiza los que cambiaron, marca como no
-     disponibles los que faltan (sin borrarlos) y cierra la ejecución como
-     correcta.
+     inserta los nuevos, actualiza los que cambiaron, vuelve a marcar como
+     disponibles los que ya existían y reaparecen (sin insertarlos de nuevo;
+     RF13, aviso P-06), marca como no disponibles los que faltan (sin
+     borrarlos) y cierra la ejecución como correcta.
    - RF10 lee la última ejecución correcta.
    - Si el lote no cabe en los límites de D1, se usa una tabla de staging; la
      importación inicial puede sembrarse con `wrangler d1 execute`.
@@ -142,6 +146,7 @@ Añadido por Producto.
 | RF7: deja de mostrarse y conserva el registro | Decisión 5 (marcar sin borrar); identidad por ID de vídeo (Requisitos) | V2 |
 | RF10: fecha y hora de la última actualización correcta | Decisión 5 (`catalog_update_runs`) | V2 |
 | RF11: datos anteriores intactos y fallo en los logs | Decisión 5 (descarga completa y un solo `batch`) | V2, V3 |
+| RF13 / CA13: un episodio oculto que vuelve se vuelve a mostrar | Decisión 5 (se vuelve a marcar como disponible en el mismo `batch`); identidad por ID de vídeo (Requisitos) | V2 |
 | CA12: menos de 2 s con 1000 episodios y sin llamar a YouTube | Decisiones 1 y 8 (se sirve de D1, sin réplicas) | V2, V4 |
 
 ## Consecuencias
@@ -182,7 +187,7 @@ Añadido por Producto.
 - **Dependencia de Cloudflare**, ya aceptada en ADR-0002.
 
 #### Riesgos que ve el dueño
-Añadidos por Producto; las mitigaciones son propuestas.
+Añadidos por Producto; aceptados por el humano con el ADR.
 - **Una ejecución fallida retrasa los episodios nuevos hasta la siguiente.**
   Si el Cron Trigger corre una vez al día, un solo fallo incumple CA5 (el
   episodio aparece en menos de 24 h). La frecuencia no está decidida.
@@ -237,8 +242,8 @@ Añadidos por Producto; las mitigaciones son propuestas.
   - Location hints: `wnam`, `enam`, `weur`, `eeur`, `apac`, `oc`; no hay
     región en Sudamérica. Sin hint, la base se crea cerca de donde se pide
     (`/d1/configuration/data-location/`).
-Producto concretó V2 a V5 con umbrales y forma de medir; los umbrales son
-propuestas hasta que el humano acepte el ADR.
+Producto concretó V2 a V5 con umbrales y forma de medir; el humano los aceptó
+con el ADR.
 
 - **V2, tests automáticos (pasan todos en `vitest-pool-workers`):**
   - Un fallo a mitad de la descarga deja el catálogo igual que antes, la
@@ -247,6 +252,9 @@ propuestas hasta que el humano acepte el ADR.
   - Un episodio que falta en una descarga completa queda marcado como no
     disponible, no se muestra y su fila, con el mismo ID de vídeo, sigue en la
     base (RF7, CA6).
+  - Un episodio marcado como no disponible que vuelve a aparecer en una
+    descarga completa se vuelve a mostrar, con el mismo registro y sin filas
+    duplicadas (RF13, CA13; aviso P-06).
   - Ninguna ruta del código borra filas de episodios.
   - La fecha de RF10 es la de la última ejecución correcta; una ejecución
     fallida o sin cerrar no la cambia (RF10, CA9).
