@@ -5,18 +5,18 @@
 Por slice, sin tareas: el avance de las tareas está en `docs/work/current-state.md`.
 
 ## Ahora
-- (ninguna; falta /bootstrap-context y la primera spec)
+- episode-catalog — En planificación — spec en feature/episode-catalog
+  (docs/product/features/episode-catalog.md)
+  - La planificación necesita los ADRs de protección del acceso, fuente de
+    episodios y almacenamiento: avisos A-01, A-03 y A-04 en
+    feature/episode-catalog (docs/product/notices/episode-catalog.md).
 
 ## Siguiente
-- episode-catalog — Por especificar
-  - Catálogo de episodios de los 3 podcasts iniciales: importación, actualización y listado.
-  - Preguntas para su spec: qué lista o criterio identifica cada podcast; qué
-    fuente de datos usar (API o RSS) (origen: vision.md, Riesgos).
 - playback-progress — Por especificar
   - Reproductor integrado, posición guardada, marcado visto automático y
     manual, sincronía entre dispositivos y registro de eventos para H1–H3.
-  - Preguntas para su spec: cuándo cuenta como visto; cómo se protege el
-    acceso (origen: vision.md, Preguntas abiertas).
+  - Preguntas para su spec: cuándo cuenta como visto (origen: vision.md,
+    Preguntas abiertas). La protección del acceso pasó a episode-catalog.
 - sort-filter — Por especificar
   - Ordenar por fecha o duración; filtrar por podcast y ocultar vistos.
 - shuffle-queue — Por especificar
