@@ -5,7 +5,10 @@ Avisos persistentes entre roles para un slice. Producto escribe en
 `docs/work/notices/<feature>.md`. Cada rol solo edita su archivo; quien recibe
 el aviso lo aplica en sus propios documentos, con aprobación del humano.
 
-## A-01: [Título]
+Numeración: los avisos de Producto empiezan por `P-` (P-01, P-02...) y los de
+Implementación por `I-` (I-01, I-02...).
+
+## P-01: [Título] (o I-01 en el archivo de Implementación)
 - Fecha: YYYY-MM-DD
 - Para: Implementación / Producto
 - Origen: [commit, archivo, ADR o conversación con el humano]
