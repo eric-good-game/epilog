@@ -88,12 +88,14 @@
 - Templates for every document live in docs/templates/.
 
 ## 6. Commands
-<!-- TODO(stack): replace with the real scripts of the project -->
-- Install:
-- Run:
-- Test:
-- Lint / typecheck:
-- Build:
+<!-- TODO(stack): there is no package.json yet. Tools are decided (pnpm,
+Vite with @cloudflare/vite-plugin, Vitest with @cloudflare/vitest-pool-workers,
+ESLint + Prettier, tsc); script names are set when package.json is created. -->
+- Install: `pnpm install`
+- Run: TODO (Vite dev server; script name not defined yet)
+- Test: TODO (Vitest; script name not defined yet)
+- Lint / typecheck: TODO (ESLint, Prettier and tsc; script names not defined yet)
+- Build: TODO (Vite build; script name not defined yet)
 Never claim a check passed unless it was executed successfully.
 
 ## 7. Git
