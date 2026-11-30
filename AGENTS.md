@@ -120,6 +120,17 @@ Never claim a check passed unless it was executed successfully.
   is done, run `git switch --detach`, so the other session can use it.
 - Never commit to the main branch. It changes only by integrating a branch:
   - With a remote: through a pull request.
+    - Pull request flow (with a remote), each step with human approval:
+      1. Implementation runs `git fetch origin`, checks the branch is based on
+         `origin/<main>`, then `git push -u origin <branch>`.
+      2. Implementation shows the PR title and body, then runs
+         `gh pr create --base <main> --head <branch> --body-file <file>`.
+         Title in English (Conventional Commits); body in Spanish.
+      3. The human merges on GitHub with a merge commit (never squash or rebase).
+      4. Implementation runs `git switch <main>`, `git pull --ff-only`,
+         `git branch -d <branch>`, `git push origin --delete <branch>`,
+         and `git switch --detach <main>`.
+      Product never pushes: it tells the human which docs/ branch is ready.
   - Without a remote (local mode): `git merge --ff-only <branch>` in the
     implementation checkout, after explicit human approval of that merge.
 - After a branch is integrated, propose deleting it with `git branch -d`
