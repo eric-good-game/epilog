@@ -1,7 +1,7 @@
 # ADR-0001: Organizar el código y la entrega con Vertical Slice
 
-- Estado: Propuesto
-- Fecha: YYYY-MM-DD
+- Estado: Aceptado
+- Fecha: 2026-11-29
 - Origen: Modelo de trabajo AI-First
 
 ## Contexto
