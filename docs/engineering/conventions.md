@@ -6,7 +6,9 @@ Cada funcionalidad es un slice: `docs/product/features/<feature>.md` describe el
 
 ## Anatomía de un slice
 
-<!-- TODO(stack): definir según el stack real. Ejemplo orientativo: -->
+Stack decidido: TypeScript, Hono (API) y React (interfaz) en un solo Cloudflare Worker, compilado con Vite y `@cloudflare/vite-plugin`. Ver `docs/work/project-context.md`.
+
+<!-- TODO(stack): definir cómo se reparten en el slice el código de Hono y el de React. Ejemplo orientativo: -->
 
 ```text
 src/features/<feature>/
@@ -36,4 +38,5 @@ Solo las funcionalidades nuevas se construyen como slices; el código existente 
 ## Nombres
 
 - Identificadores y archivos en inglés; términos del dominio según `docs/product/glossary.md`.
-- <!-- TODO(stack): estilo de nombres, formato, lint -->
+- Lint: ESLint con typescript-eslint y las reglas de hooks de React. Formato: Prettier. <!-- TODO(stack): configuración concreta de ESLint y Prettier -->
+- <!-- TODO(stack): estilo de nombres de archivos y componentes -->
