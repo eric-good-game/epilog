@@ -16,7 +16,7 @@
 - Ninguna.
 
 ## Cambios recientes de arquitectura
-- Ninguno. ADR-0001 (Vertical Slice) sigue en Propuesto.
+- ADR-0001: Organizar el código y la entrega con Vertical Slice (aceptado el 2026-11-29).
 
 ## Riesgos actuales
 - Los riesgos de producto están en `docs/product/vision.md` (sección Riesgos).
