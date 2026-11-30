@@ -6,6 +6,11 @@
   spec de episode-catalog RF6, RF7, RF10, RF11 y CA12). Comparación de
   opciones de software-architect; límites verificados en la documentación de
   Cloudflare el 2026-11-30.
+- Revisión: Producto lo revisó con /adr el 2026-11-30 (cobertura de RF6, RF7,
+  RF10, RF11 y CA12, riesgos visibles para el dueño y validaciones medibles).
+  No cambió ninguna de las 8 decisiones. Lo que Producto añadió está marcado
+  como "Propuesto por Producto" y es una propuesta hasta que el humano acepte
+  el ADR.
 
 ## Contexto
 episode-catalog necesita guardar el catálogo en el servidor: se sirve sin
@@ -31,10 +36,15 @@ Lo que este ADR no decide:
 - Consultas con orden, filtros y cruces entre catálogo, estado y eventos
   (sort-filter, shuffle-queue, hipótesis H2).
 - Nunca se borra un episodio: se marca su disponibilidad (RF7).
+- Un episodio se identifica por el ID de su vídeo en YouTube, de modo que el
+  estado que le asocien los slices siguientes sobrevive a que se oculte
+  (RF7). Propuesto por Producto.
 - Una actualización fallida o incompleta deja los datos anteriores intactos y
   queda registrada (RF11); una descarga parcial nunca marca episodios como
   quitados.
-- Se puede consultar la fecha de la última actualización correcta (RF10).
+- Se puede consultar la fecha de la última actualización correcta (RF10). Una
+  ejecución fallida o que no llega a cerrarse no la cambia (CA9).
+- Abrir el catálogo solo lee de la base: no llama a YouTube (CA12).
 - Actualización automática al menos cada 24 h (RF6), dentro del plan gratuito.
 - El catálogo se sirve en menos de 2 s con 1000 episodios (CA12).
 - La posición se escribe cada pocos segundos y se lee poco después desde otro
@@ -123,6 +133,17 @@ y es transaccional (ver Validación). Una sola base permite cruzar eventos y
 estado (H2) sin coste con este volumen. Drizzle da tipos compartidos entre API
 y SPA y genera el SQL de migración que aplica wrangler.
 
+### Cobertura de la spec de episode-catalog
+Añadido por Producto.
+
+| Requisito | Lo cubre | Se valida en |
+| --- | --- | --- |
+| RF6: actualización automática cada 24 h como mucho | Decisión 5 (Cron Trigger); la frecuencia queda pendiente (ver Riesgos) | V2, V3 |
+| RF7: deja de mostrarse y conserva el registro | Decisión 5 (marcar sin borrar); identidad por ID de vídeo (Requisitos) | V2 |
+| RF10: fecha y hora de la última actualización correcta | Decisión 5 (`catalog_update_runs`) | V2 |
+| RF11: datos anteriores intactos y fallo en los logs | Decisión 5 (descarga completa y un solo `batch`) | V2, V3 |
+| CA12: menos de 2 s con 1000 episodios y sin llamar a YouTube | Decisiones 1 y 8 (se sirve de D1, sin réplicas) | V2, V4 |
+
 ## Consecuencias
 ### Beneficios
 - Un binding (`DB`), una base y un directorio de migraciones.
@@ -160,6 +181,42 @@ y SPA y genera el SQL de migración que aplica wrangler.
   Mitigación: el paso de "descarga completa" de la decisión 5, con un test.
 - **Dependencia de Cloudflare**, ya aceptada en ADR-0002.
 
+#### Riesgos que ve el dueño
+Añadidos por Producto; las mitigaciones son propuestas.
+- **Una ejecución fallida retrasa los episodios nuevos hasta la siguiente.**
+  Si el Cron Trigger corre una vez al día, un solo fallo incumple CA5 (el
+  episodio aparece en menos de 24 h). La frecuencia no está decidida.
+  Mitigación: fijarla en ADR-0005, que conoce la cuota de la fuente, de modo
+  que un fallo aislado no incumpla CA5.
+- **Un fallo persistente en una sola lista bloquea los 3 podcasts.** La
+  decisión 5 exige descargar toda la fuente, así que una lista que falla
+  siempre (borrada, privada, error de la fuente) congela todo el catálogo. El
+  dueño solo lo nota porque la fecha de RF10 deja de avanzar. Mitigación: el
+  registro de la ejecución y el log dicen qué lista falló (V2).
+- **Una descarga que la fuente da por completa pero llega vacía o recortada
+  oculta episodios en masa.** No se pierden (RF7), pero dejan de verse hasta
+  la siguiente ejecución correcta. Mitigación: ADR-0005 define qué cuenta como
+  descarga completa.
+- **Una invocación cortada por la plataforma (CPU, subpeticiones) no cierra
+  su registro ni escribe su propio log**, y RF11 pide que el fallo conste en
+  los logs. Mitigación: una ejecución sin cerrar cuenta como fallida para
+  RF10, y el corte debe verse en los logs de Workers (V3).
+- **Superar el límite diario de filas de D1 deja el catálogo sin abrir** hasta
+  las 00:00 UTC (18:00 en Ciudad de México): las consultas fallan, no
+  devuelven datos anteriores. El riesgo crece con la posición de reproducción
+  (playback-progress). Mitigación: V3 y V5 miden el uso con margen.
+- **Latencia desde México.** D1 no tiene región en Latinoamérica, así que cada
+  apertura del catálogo y cada guardado de posición cruzan hasta la región
+  primaria. Mitigación: servir el catálogo con pocas consultas y medir CA12 en
+  remoto desde México (V4), no en local.
+- **Desplegar sin aplicar antes una migración remota** rompe el catálogo para
+  el dueño, porque las migraciones remotas son manuales (decisión 4).
+  Mitigación: un paso explícito en la checklist de despliegue
+  (`docs/engineering/deployment.md`, todavía sin crear).
+- **Si la actualización se reparte en varias ejecuciones con staging**, el
+  dueño podría ver un catálogo a medio actualizar. Mitigación: el catálogo
+  visible solo cambia en el `batch` final, como en la decisión 5.
+
 ## Validación
 - **V1, límites del plan gratuito (hecha el 2026-11-30).** Verificados en la
   documentación de Cloudflare:
@@ -180,15 +237,37 @@ y SPA y genera el SQL de migración que aplica wrangler.
   - Location hints: `wnam`, `enam`, `weur`, `eeur`, `apac`, `oc`; no hay
     región en Sudamérica. Sin hint, la base se crea cerca de donde se pide
     (`/d1/configuration/data-location/`).
-- **V2, tests:** un fallo a mitad de la descarga deja el catálogo intacto y la
-  ejecución fallida; una descarga parcial no marca episodios como quitados;
-  nunca se borra un episodio; RF10 devuelve la última ejecución correcta;
-  todas las migraciones se aplican desde una base vacía.
-- **V3, en remoto, durante episode-catalog:** una actualización completa
-  cabe en 10 ms de CPU y 50 subpeticiones; un `batch` con una sentencia
-  fallida no deja cambios; el dashboard de D1 muestra filas leídas y escritas
-  dentro de los límites.
-- **V4:** con 1000 episodios sembrados, el catálogo se sirve en menos de 2 s
-  (CA12).
-- **V5:** una semana en producción con el uso de D1 y Workers por debajo del
-  plan gratuito.
+Producto concretó V2 a V5 con umbrales y forma de medir; los umbrales son
+propuestas hasta que el humano acepte el ADR.
+
+- **V2, tests automáticos (pasan todos en `vitest-pool-workers`):**
+  - Un fallo a mitad de la descarga deja el catálogo igual que antes, la
+    ejecución cerrada como fallida y un log que dice qué lista falló (RF11).
+  - Una descarga parcial no marca ningún episodio como no disponible (RF7).
+  - Un episodio que falta en una descarga completa queda marcado como no
+    disponible, no se muestra y su fila, con el mismo ID de vídeo, sigue en la
+    base (RF7, CA6).
+  - Ninguna ruta del código borra filas de episodios.
+  - La fecha de RF10 es la de la última ejecución correcta; una ejecución
+    fallida o sin cerrar no la cambia (RF10, CA9).
+  - Ni el registro de la ejecución ni los logs contienen la clave de la
+    fuente.
+  - Con `fetch` hacia YouTube bloqueado, el endpoint del catálogo responde con
+    los datos guardados (CA12).
+  - Todas las migraciones se aplican desde una base vacía.
+- **V3, en remoto, durante episode-catalog,** con el catálogo completo:
+  - En 3 ejecuciones del Cron Trigger seguidas, ninguna supera los 10 ms de
+    CPU ni las 50 subpeticiones, según Workers Logs. Los valores medidos se
+    anotan en el handoff.
+  - Un `batch` con una sentencia fallida no deja ningún cambio.
+  - Una ejecución forzada a pasarse del límite de CPU queda como fallida para
+    RF10 y el corte consta en Workers Logs (RF11).
+  - Según el dashboard de D1, una ejecución completa más 10 aperturas del
+    catálogo usan menos del 10 % de las filas leídas y escritas diarias.
+- **V4, CA12, en remoto:** con 1000 episodios sembrados, desde el navegador
+  del dueño en México, con conexión doméstica y la caché vacía, la mediana de
+  5 cargas hasta que la lista es visible es menor de 2 s. En la pestaña de red
+  no hay peticiones a YouTube salvo las miniaturas.
+- **V5, en producción:** durante 7 días seguidos no falla ninguna consulta
+  por límites, el día de más uso queda por debajo del 50 % de cada límite
+  diario de D1 y de Workers, y la fecha de RF10 nunca tiene más de 24 h.
