@@ -1,6 +1,6 @@
 # Contexto del proyecto
 
-- Última actualización: 2026-11-29
+- Última actualización: 2026-11-30
 - Rama principal: `main` (protegida; se integra por pull request en `origin`, github.com/eric-good-game/epilog).
 
 ## Producto
@@ -13,7 +13,7 @@
 Hipótesis, umbrales, alcance del MVP y riesgos: `docs/product/vision.md`.
 
 ## Stack
-Decidido por el humano el 2026-11-29. Pendiente de registrar en ADRs (ver Preguntas abiertas).
+Decidido por el humano el 2026-11-29. Registrado en ADR-0002 (`docs/architecture/decisions/ADR-0002-stack.md`, aceptado el 2026-11-30).
 
 - Lenguaje: TypeScript.
 - Gestor de paquetes: pnpm.
@@ -38,17 +38,16 @@ Vertical Slice (ADR-0001, aceptado el 2026-11-29): cada funcionalidad se especif
 - El sistema debe registrar los eventos que miden las hipótesis (ver Requisito para las specs en `vision.md`).
 
 ## Preguntas abiertas
-- ADRs que recojan las decisiones de stack ya tomadas: TypeScript, pnpm, Cloudflare Workers, Hono, React, Vite con `@cloudflare/vite-plugin`, Vitest con `@cloudflare/vitest-pool-workers`, ESLint y Prettier.
-- Almacenamiento del estado sincronizado (vistos, posiciones, eventos de métricas): pendiente de ADR (/adr o /plan-feature).
-- Protección del acceso para un solo usuario: pendiente de ADR (/adr o /plan-feature).
-- Fuente de los episodios (Data API, RSS o ambas) y cómo se actualiza el catálogo: pendiente de ADR (/adr o /plan-feature).
+- episode-catalog está bloqueado por 3 ADRs, con número reservado el 2026-11-30:
+  - ADR-0003, protección del acceso para un solo usuario. El sitio está protegido desde episode-catalog, no desde playback-progress (decidido por el humano; aviso de Producto A-01).
+  - ADR-0004, almacenamiento: estado sincronizado (vistos, posiciones, eventos de métricas) y además el catálogo y su actualización programada (aviso de Producto A-04).
+  - ADR-0005, fuente de los episodios (Data API, RSS o ambas) y su actualización. Debe cubrir el historial completo de cada lista, la duración de cada vídeo, cómo distinguir un Short y una actualización programada dentro de la cuota gratuita (aviso de Producto A-03).
 - Fronteras entre slices y qué se comparte: pendiente de ADR (/adr o /plan-feature).
 - ORM o acceso a datos: depende del ADR de almacenamiento.
 - Anatomía de un slice con Hono y React (`docs/engineering/conventions.md`).
 - Nombres de los scripts de `package.json` (run, test, lint, typecheck, build) para `AGENTS.md`.
 - Herramienta E2E (por ejemplo, Playwright) o ninguna en el MVP.
 - Procedimiento de despliegue (manual con Wrangler o CI) y `docs/engineering/deployment.md`.
-- `docs/product/glossary.md` no existe todavía.
 
 ## Dónde encontrar qué
 - Visión e hipótesis: docs/product/vision.md
